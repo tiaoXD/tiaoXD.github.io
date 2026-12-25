@@ -115,10 +115,14 @@ main {
 /* NAVIGATION */
 
 .nav-buttons {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
+    display: flex;
+    justify-content: center;
+    gap: 22px;
     margin: 10px 0 45px;
+}
+
+.nav-button {
+    flex: 0 1 420px;
 }
 
 .nav-button {
@@ -374,6 +378,40 @@ footer span {
     color: #d39b20;
 }
 
+
+/* HOVER EFFECTS */
+
+.nav-button,
+.panel,
+.stat-card,
+.bottom-photos img {
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.nav-button:hover,
+.panel:hover,
+.stat-card:hover,
+.bottom-photos img:hover {
+    transform: scale(1.035);
+}
+
+.player {
+    transition: transform .2s ease;
+}
+
+.player:hover {
+    transform: scale(1.025);
+}
+
+.progress-bg {
+    transition: transform .2s ease;
+}
+
+.progress-bg:hover {
+    transform: scale(1.03);
+}
+
+
 /* MOBILE */
 
 @media(max-width:650px) {
@@ -395,7 +433,12 @@ footer span {
     }
 
     .nav-buttons {
-        gap: 9px;
+    flex-direction: row;
+    gap: 10px;
+    }
+
+    .nav-button {
+    flex: 1;
     }
 
     .nav-button {
