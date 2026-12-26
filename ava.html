@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ava's Bingo | 2027 Goals Bingo</title>
+<link rel="icon" type="image/png" href="https://i.postimg.cc/j5NSdLb8/IMG-6615.png">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;500;600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#173e67;--yellow:#ffdf70;--muted:#6687a4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#d5ebf8;color:var(--navy);font-family:'Nunito',sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;opacity:.2;background-image:radial-gradient(var(--navy) .7px,transparent .7px);background-size:19px 19px}
+header{max-width:1100px;margin:auto;padding:25px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:'Lilita One',cursive;font-size:30px;color:var(--navy);text-decoration:none}
+.logo span{color:#d39b20}
+.header-label{font-family:'Press Start 2P',cursive;font-size:9px}
+main{max-width:1050px;margin:auto;padding:15px 25px 50px}
+.back{display:inline-block;color:var(--navy);font-weight:900;text-decoration:none;background:white;border:2px solid var(--navy);border-radius:10px;padding:10px 16px;box-shadow:3px 4px 0 var(--navy);transition:.2s}
+.back:hover{background:var(--yellow);transform:translateY(-3px)}
+.hero{text-align:center;padding:35px 10px 30px}
+.eyebrow{font-family:'Press Start 2P',cursive;font-size:9px;color:#99701b;margin-bottom:17px}
+h1{font-family:'Lilita One',cursive;font-size:clamp(42px,8vw,70px);line-height:1.05;text-shadow:3px 3px 0 var(--yellow)}
+.subtitle{margin:13px auto 0;font-weight:800;max-width:650px}
+.board-wrap{max-width:850px;margin:10px auto 0;background:rgba(255,255,255,.94);border:2px solid var(--navy);border-radius:17px;padding:22px;box-shadow:5px 6px 0 rgba(23,62,103,.3)}
+.board-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.board-heading h2{font-family:'Lilita One',cursive;font-size:28px;font-weight:400}
+.board-label{font-family:'Press Start 2P',cursive;font-size:8px;color:#99701b}
+.card-image-area{min-height:300px;border:3px dashed #9bc8e5;border-radius:13px;background:#f3faff;display:grid;place-items:center;overflow:hidden}
+.card-image-area img{display:block;width:100%;height:auto;object-fit:contain}
+.note{text-align:center;color:var(--muted);font-size:12px;font-weight:800;margin:15px auto 0}
+footer{text-align:center;padding:28px 15px;border-top:2px dashed #8bb9d7;font-size:12px;font-weight:900}
+footer span{color:#d39b20}
+@media(max-width:650px){header{padding:20px 15px}.logo{font-size:24px}.header-label{font-size:7px}main{padding:10px 15px 35px}.board-wrap{padding:13px}.board-heading h2{font-size:23px}.card-image-area{min-height:220px}}
+</style>
+</head>
+<body>
+<header>
+    <a class="logo" href="index.html"><span>2027!</span></a>
+    <div class="header-label">GOALS BINGO</div>
+</header>
+
+<main>
+    <a class="back" href="bingo.html">← All Bingo Cards</a>
+
+    <section class="hero">
+        <div class="eyebrow">2027 GOALS BINGO</div>
+        <h1>Ava's <span style="color:#287db8">Board</span></h1>
+        <p class="subtitle">Every square is another chance to make a memory.</p>
+    </section>
+
+    <section class="board-wrap">
+        <div class="board-heading">
+            <h2>🎯 Ava's Bingo Card</h2>
+            <span class="board-label">2027</span>
+        </div>
+
+        <!-- REPLACE THE IMAGE URL BELOW WITH AVA'S BINGO CARD -->
+        <div class="card-image-area">
+            <img
+                src="PASTE_AVA_BINGO_CARD_IMAGE_URL_HERE"
+                alt="Ava's 2027 bingo card"
+            >
+        </div>
+
+        <p class="note">Ava's 2027 bingo card</p>
+    </section>
+</main>
+
+<footer>MADE WITH <span>a brain</span></footer>
+</body>
+</html>
