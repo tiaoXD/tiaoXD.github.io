@@ -22,10 +22,10 @@ window.BINGO_CONFIG = {
                 left: 6.1,
                 top: 10.5,
                 width: 86.2,
-                height: 81
+                height: 81,
+                rotation: 3
             },
 
-            // Use [12] if the center square is free.
             freeCells: [],
 
             showGrid: true,
@@ -63,7 +63,6 @@ window.BINGO_CONFIG = {
             ]
         },
 
-
         // ==========================================
         // AVA
         // ==========================================
@@ -78,7 +77,8 @@ window.BINGO_CONFIG = {
                 left: 9.7,
                 top: 10.5,
                 width: 84,
-                height: 73
+                height: 73,
+                rotation: 0
             },
 
             freeCells: [],
@@ -118,7 +118,6 @@ window.BINGO_CONFIG = {
             ]
         },
 
-
         // ==========================================
         // LACI
         // ==========================================
@@ -133,7 +132,8 @@ window.BINGO_CONFIG = {
                 left: 0,
                 top: 0,
                 width: 100,
-                height: 100
+                height: 100,
+                rotation: 0
             },
 
             freeCells: [],
