@@ -23,7 +23,7 @@ window.BINGO_CONFIG = {
                 top: 10.5,
                 width: 86.2,
                 height: 81,
-                rotation: 3
+                rotation: 0
             },
 
             freeCells: [],
