@@ -3,35 +3,30 @@
     const config = window.BINGO_CONFIG;
     const apiBase = (config?.apiBase || "").replace(/\/+$/, "");
 
-    // Original order is used only when scores are completely tied.
     const originalOrder = ["laci", "ava", "jackson"];
+
+    const TOTAL_BINGO_LINES = 36;
+    const TOTAL_BLACKOUTS = 3;
 
     function calculateMetrics(completedIds, freeCells = []) {
         const completed = new Set(completedIds);
         const free = new Set(freeCells);
 
-        const effective = new Set([
-            ...completed,
-            ...free
-        ]);
-
+        const effective = new Set([...completed, ...free]);
         const lines = [];
 
-        // Rows.
         for (let row = 0; row < 5; row++) {
             lines.push(
                 Array.from({ length: 5 }, (_, col) => row * 5 + col)
             );
         }
 
-        // Columns.
         for (let col = 0; col < 5; col++) {
             lines.push(
                 Array.from({ length: 5 }, (_, row) => row * 5 + col)
             );
         }
 
-        // Diagonals.
         lines.push([0, 6, 12, 18, 24]);
         lines.push([4, 8, 12, 16, 20]);
 
@@ -61,6 +56,14 @@
         });
     }
 
+    function setBar(id, percentage) {
+        const bar = document.getElementById(id);
+
+        if (bar) {
+            bar.style.width = `${Math.min(100, Math.max(0, percentage))}%`;
+        }
+    }
+
     function updateHomepage(players) {
         let totalCompleted = 0;
         let totalBingoLines = 0;
@@ -68,7 +71,6 @@
 
         const rankings = [];
 
-        // Calculate everyone's scores.
         for (const player of originalOrder) {
             const board = config.boards[player];
             const ids = players[player] || [];
@@ -94,7 +96,7 @@
             });
         }
 
-        // Sort by goals, then bingo lines, then blackout.
+        // Sort leaderboard.
         rankings.sort((a, b) => {
             if (b.metrics.completedGoals !== a.metrics.completedGoals) {
                 return b.metrics.completedGoals - a.metrics.completedGoals;
@@ -113,24 +115,20 @@
                    originalOrder.indexOf(b.player);
         });
 
-        // Rearrange the actual leaderboard elements.
         const leaderboard = document.getElementById("leaderboard");
 
         if (leaderboard) {
             rankings.forEach((entry, index) => {
                 if (!entry.element) return;
 
-                // Move the player into their new position.
                 leaderboard.appendChild(entry.element);
 
-                // Update their ranking number.
                 const rank = entry.element.querySelector(".rank");
 
                 if (rank) {
                     rank.textContent = String(index + 1).padStart(2, "0");
                 }
 
-                // Update their score.
                 const completedElement = entry.element.querySelector(
                     "[data-player-completed]"
                 );
@@ -145,12 +143,11 @@
 
                 if (completedElement) {
                     completedElement.textContent =
-                        entry.metrics.completedGoals;
+                        `${entry.metrics.completedGoals}/${25 - (config.boards[entry.player]?.freeCells?.length || 0)}`;
                 }
 
                 if (linesElement) {
-                    linesElement.textContent =
-                        entry.metrics.bingoLines;
+                    linesElement.textContent = entry.metrics.bingoLines;
                 }
 
                 if (blackoutElement) {
@@ -160,10 +157,20 @@
             });
         }
 
-        // Update overall dashboard statistics.
+        // Overall statistics.
         setText("[data-dashboard-total]", totalCompleted);
-        setText("[data-dashboard-lines]", totalBingoLines);
-        setText("[data-dashboard-blackouts]", totalBlackouts);
+        setText("[data-dashboard-lines]", `${totalBingoLines}/${TOTAL_BINGO_LINES}`);
+        setText("[data-dashboard-blackouts]", `${totalBlackouts}/${TOTAL_BLACKOUTS}`);
+
+        // Calculate progress bar percentages.
+        const bingoPercentage =
+            (totalBingoLines / TOTAL_BINGO_LINES) * 100;
+
+        const blackoutPercentage =
+            (totalBlackouts / TOTAL_BLACKOUTS) * 100;
+
+        setBar("bingoBar", bingoPercentage);
+        setBar("blackoutBar", blackoutPercentage);
     }
 
     async function refreshDashboard() {
@@ -182,17 +189,14 @@
             }
 
             const data = await response.json();
-
             updateHomepage(data.players || {});
         } catch (error) {
             console.error("Dashboard sync failed:", error);
         }
     }
 
-    // Initial load.
     refreshDashboard();
 
-    // Refresh shared progress every 15 seconds.
     setInterval(
         refreshDashboard,
         config.refreshIntervalMs || 15000
