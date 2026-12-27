@@ -1,7 +1,7 @@
 
 window.BINGO_CONFIG = {
     // Replace this with your actual Cloudflare Worker URL.
-    apiBase: "https://YOUR-WORKER-URL.workers.dev",
+    apiBase: "https://2027-bingo-api.jw103880.workers.dev",
 
     // How often a card checks for changes made on another device.
     refreshIntervalMs: 15000,
