@@ -35,7 +35,6 @@
     }
 
     const apiBase = (config.apiBase || "").replace(/\/+$/, "");
-    const pinStorageKey = `bingo-pin-${player}`;
 
     const freeCells = new Set(board.freeCells || []);
     const completedGoals = new Set();
@@ -68,6 +67,50 @@
 
     function setStatus(message) {
         status.textContent = message;
+    }
+
+    // Fetch with automatic retries for temporary network/server errors.
+    async function fetchWithRetry(url, options = {}, retries = 2) {
+        let lastError;
+
+        for (let attempt = 0; attempt <= retries; attempt++) {
+            try {
+                const response = await fetch(url, options);
+
+                if (response.status >= 500 && attempt < retries) {
+                    await new Promise(resolve =>
+                        setTimeout(resolve, 500 * (attempt + 1))
+                    );
+                    continue;
+                }
+
+                return response;
+            } catch (error) {
+                lastError = error;
+
+                if (attempt < retries) {
+                    await new Promise(resolve =>
+                        setTimeout(resolve, 500 * (attempt + 1))
+                    );
+                }
+            }
+        }
+
+        throw new Error(
+            "Network connection failed. Please try again."
+        );
+    }
+
+    async function readResponse(response) {
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                result.error || `Server error (${response.status}).`
+            );
+        }
+
+        return result;
     }
 
     function getGoalLabel(goalId) {
@@ -121,7 +164,6 @@
     }
 
     function getMetrics() {
-        // Free cells count toward bingo lines but not completed goals.
         const effectiveCompleted = new Set([
             ...completedGoals,
             ...freeCells
@@ -129,24 +171,19 @@
 
         const lines = [];
 
-        // Five horizontal rows.
         for (let row = 0; row < 5; row++) {
             lines.push(
                 Array.from({ length: 5 }, (_, col) => row * 5 + col)
             );
         }
 
-        // Five vertical columns.
         for (let col = 0; col < 5; col++) {
             lines.push(
                 Array.from({ length: 5 }, (_, row) => row * 5 + col)
             );
         }
 
-        // Top-left to bottom-right diagonal.
         lines.push([0, 6, 12, 18, 24]);
-
-        // Top-right to bottom-left diagonal.
         lines.push([4, 8, 12, 16, 20]);
 
         const completedLines = lines.filter(line =>
@@ -159,9 +196,7 @@
         ).every(goalId => effectiveCompleted.has(goalId));
 
         return {
-            completedGoals: [...completedGoals].filter(
-                goalId => !freeCells.has(goalId)
-            ).length,
+            completedGoals: completedGoals.size,
             bingoLines: completedLines,
             blackout
         };
@@ -196,63 +231,23 @@
         blackoutStatus.textContent = metrics.blackout ? "Yes!" : "No";
     }
 
-    async function getPin() {
-        let pin = sessionStorage.getItem(pinStorageKey);
-
-        if (!pin) {
-            pin = window.prompt(
-                `Enter ${board.name}'s private passphrase to update this card.`
-            );
-
-            if (pin === null || !pin.trim()) {
-                throw new Error("No passphrase entered. Nothing was saved.");
-            }
-
-            pin = pin.trim();
-            sessionStorage.setItem(pinStorageKey, pin);
-        }
-
-        return pin;
-    }
-
     async function saveGoal(goalId, completed) {
         if (!apiBase || apiBase.includes("YOUR-WORKER-URL")) {
-            throw new Error(
-                "Set your Cloudflare Worker URL in js/cards.js first."
-            );
+            throw new Error("Your Cloudflare Worker URL is missing.");
         }
 
-        // One retry is allowed if the saved passphrase was incorrect.
-        for (let attempt = 0; attempt < 2; attempt++) {
-            const pin = await getPin();
-
-            const response = await fetch(
-                `${apiBase}/api/progress/${player}/${goalId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-Player-Pin": pin
-                    },
-                    body: JSON.stringify({ completed })
-                }
-            );
-
-            const result = await response.json().catch(() => ({}));
-
-            if (response.status === 401 && attempt === 0) {
-                sessionStorage.removeItem(pinStorageKey);
-                continue;
+        const response = await fetchWithRetry(
+            `${apiBase}/api/progress/${player}/${goalId}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ completed })
             }
+        );
 
-            if (!response.ok) {
-                throw new Error(result.error || "Could not save progress.");
-            }
-
-            return result;
-        }
-
-        throw new Error("Could not verify the passphrase.");
+        return await readResponse(response);
     }
 
     async function toggleGoal(goalId) {
@@ -263,7 +258,6 @@
         const wasComplete = completedGoals.has(goalId);
         const nextState = !wasComplete;
 
-        // Show the change immediately.
         if (nextState) {
             completedGoals.add(goalId);
         } else {
@@ -284,7 +278,6 @@
                     : "Goal unchecked and saved!"
             );
         } catch (error) {
-            // Undo the optimistic change if saving failed.
             if (nextState) {
                 completedGoals.delete(goalId);
             } else {
@@ -306,16 +299,12 @@
         }
 
         try {
-            const response = await fetch(
+            const response = await fetchWithRetry(
                 `${apiBase}/api/progress/${player}`,
                 { cache: "no-store" }
             );
 
-            if (!response.ok) {
-                throw new Error("Could not load saved progress.");
-            }
-
-            const data = await response.json();
+            const data = await readResponse(response);
 
             completedGoals.clear();
 
@@ -355,4 +344,3 @@
         }
     }, config.refreshIntervalMs || 15000);
 })();
-
