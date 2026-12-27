@@ -76,7 +76,7 @@ window.BINGO_CONFIG = {
 
             grid: {
                 left: 8.3,
-                top: 11.6,
+                top: 10,
                 width: 84,
                 height: 75.6
             },
