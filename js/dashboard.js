@@ -1,4 +1,3 @@
-
 (() => {
     const config = window.BINGO_CONFIG;
     const apiBase = (config?.apiBase || "").replace(/\/+$/, "");
