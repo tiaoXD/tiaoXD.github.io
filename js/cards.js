@@ -75,10 +75,10 @@ window.BINGO_CONFIG = {
             image: "https://user54606.na.imgto.link/public/20261227/5b018c6dab51e1f63634ccae-img11.avif",
 
             grid: {
-                left: 6.1,
-                top: 12.5,
-                width: 86.2,
-                height: 81
+                left: 8.3,
+                top: 12.6,
+                width: 84,
+                height: 75.6
             },
 
             freeCells: [],
