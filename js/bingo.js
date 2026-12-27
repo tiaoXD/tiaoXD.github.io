@@ -53,6 +53,8 @@
     grid.style.top = `${gridPosition.top}%`;
     grid.style.width = `${gridPosition.width}%`;
     grid.style.height = `${gridPosition.height}%`;
+    grid.style.transform = `rotate(${gridPosition.rotation ?? 0}deg)`;
+    grid.style.transformOrigin = "center center";
 
     if (board.showGrid) {
         grid.classList.add("debug");
