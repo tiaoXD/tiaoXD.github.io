@@ -16,10 +16,10 @@ window.BINGO_CONFIG = {
             // These are percentages of the complete image.
             // They will need to be adjusted to the printed 5x5 grid.
             grid: {
-                left: 0,
-                top: 0,
-                width: 100,
-                height: 100
+                left: 7,
+                top: 9.5,
+                width: 86,
+                height: 87.5
             },
 
             // Leave empty unless the center is a free space.
