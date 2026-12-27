@@ -3,6 +3,9 @@
     const config = window.BINGO_CONFIG;
     const apiBase = (config?.apiBase || "").replace(/\/+$/, "");
 
+    // Original order is used only when scores are completely tied.
+    const originalOrder = ["laci", "ava", "jackson"];
+
     function calculateMetrics(completedIds, freeCells = []) {
         const completed = new Set(completedIds);
         const free = new Set(freeCells);
@@ -63,7 +66,10 @@
         let totalBingoLines = 0;
         let totalBlackouts = 0;
 
-        for (const player of ["jackson", "laci", "ava"]) {
+        const rankings = [];
+
+        // Calculate everyone's scores.
+        for (const player of originalOrder) {
             const board = config.boards[player];
             const ids = players[player] || [];
 
@@ -79,42 +85,82 @@
                 totalBlackouts++;
             }
 
-            // Update any player section marked with data-player-card.
-            const playerSection = document.querySelector(
-                `[data-player-card="${player}"]`
-            );
+            rankings.push({
+                player,
+                metrics,
+                element: document.querySelector(
+                    `[data-player-card="${player}"]`
+                )
+            });
+        }
 
-            if (playerSection) {
-                const completedElement = playerSection.querySelector(
+        // Sort by goals, then bingo lines, then blackout.
+        rankings.sort((a, b) => {
+            if (b.metrics.completedGoals !== a.metrics.completedGoals) {
+                return b.metrics.completedGoals - a.metrics.completedGoals;
+            }
+
+            if (b.metrics.bingoLines !== a.metrics.bingoLines) {
+                return b.metrics.bingoLines - a.metrics.bingoLines;
+            }
+
+            if (b.metrics.blackout !== a.metrics.blackout) {
+                return Number(b.metrics.blackout) -
+                       Number(a.metrics.blackout);
+            }
+
+            return originalOrder.indexOf(a.player) -
+                   originalOrder.indexOf(b.player);
+        });
+
+        // Rearrange the actual leaderboard elements.
+        const leaderboard = document.getElementById("leaderboard");
+
+        if (leaderboard) {
+            rankings.forEach((entry, index) => {
+                if (!entry.element) return;
+
+                // Move the player into their new position.
+                leaderboard.appendChild(entry.element);
+
+                // Update their ranking number.
+                const rank = entry.element.querySelector(".rank");
+
+                if (rank) {
+                    rank.textContent = String(index + 1).padStart(2, "0");
+                }
+
+                // Update their score.
+                const completedElement = entry.element.querySelector(
                     "[data-player-completed]"
                 );
 
-                const linesElement = playerSection.querySelector(
+                const linesElement = entry.element.querySelector(
                     "[data-player-lines]"
                 );
 
-                const blackoutElement = playerSection.querySelector(
+                const blackoutElement = entry.element.querySelector(
                     "[data-player-blackout]"
                 );
 
                 if (completedElement) {
                     completedElement.textContent =
-                        `${metrics.completedGoals}/${25 - (board?.freeCells?.length || 0)}`;
+                        entry.metrics.completedGoals;
                 }
 
                 if (linesElement) {
                     linesElement.textContent =
-                        String(metrics.bingoLines);
+                        entry.metrics.bingoLines;
                 }
 
                 if (blackoutElement) {
                     blackoutElement.textContent =
-                        metrics.blackout ? "Yes!" : "No";
+                        entry.metrics.blackout ? "Yes!" : "No";
                 }
-            }
+            });
         }
 
-        // These update the homepage wherever you add the matching attributes.
+        // Update overall dashboard statistics.
         setText("[data-dashboard-total]", totalCompleted);
         setText("[data-dashboard-lines]", totalBingoLines);
         setText("[data-dashboard-blackouts]", totalBlackouts);
@@ -136,15 +182,19 @@
             }
 
             const data = await response.json();
+
             updateHomepage(data.players || {});
         } catch (error) {
             console.error("Dashboard sync failed:", error);
         }
     }
 
+    // Initial load.
     refreshDashboard();
 
-    // Refresh shared totals every 15 seconds.
-    setInterval(refreshDashboard, config.refreshIntervalMs || 15000);
+    // Refresh shared progress every 15 seconds.
+    setInterval(
+        refreshDashboard,
+        config.refreshIntervalMs || 15000
+    );
 })();
-
