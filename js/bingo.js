@@ -1,4 +1,3 @@
-
 (() => {
     const config = window.BINGO_CONFIG;
 
@@ -18,6 +17,12 @@
     const completedCount = document.getElementById("completed-count");
     const bingoCount = document.getElementById("bingo-count");
     const blackoutStatus = document.getElementById("blackout-status");
+
+    // Popup elements
+    const goalModal = document.getElementById("goal-modal");
+    const goalModalTitle = document.getElementById("goal-modal-title");
+    const goalModalSelect = document.getElementById("goal-modal-select");
+    const goalModalClose = document.getElementById("goal-modal-close");
 
     if (!board) {
         playerName.textContent = "Card not found";
@@ -42,18 +47,23 @@
 
     const goalButtons = [];
 
+    let selectedGoalId = null;
+
+    // Grid positioning and rotation
     const gridPosition = board.grid || {
         left: 0,
         top: 0,
         width: 100,
-        height: 100
+        height: 100,
+        rotation: 0
     };
 
     grid.style.left = `${gridPosition.left}%`;
     grid.style.top = `${gridPosition.top}%`;
     grid.style.width = `${gridPosition.width}%`;
     grid.style.height = `${gridPosition.height}%`;
-    grid.style.transform = `rotate(${gridPosition.rotation ?? 0}deg)`;
+
+    grid.style.transform = `rotate(${gridPosition.rotation || 0}deg)`;
     grid.style.transformOrigin = "center center";
 
     if (board.showGrid) {
@@ -71,7 +81,7 @@
         status.textContent = message;
     }
 
-    // Fetch with automatic retries for temporary network/server errors.
+    // Network retries
     async function fetchWithRetry(url, options = {}, retries = 2) {
         let lastError;
 
@@ -129,9 +139,47 @@
         return `Goal ${goalId + 1}`;
     }
 
+    // Open the goal popup
+    function openGoal(goalId) {
+        if (freeCells.has(goalId)) return;
+
+        // Clicking the currently open square closes it.
+        if (selectedGoalId === goalId && !goalModal.hidden) {
+            closeGoal();
+            return;
+        }
+
+        selectedGoalId = goalId;
+
+        goalModalTitle.textContent = getGoalLabel(goalId);
+
+        updatePopupButton();
+
+        goalModal.hidden = false;
+    }
+
+    // Close the popup
+    function closeGoal() {
+        goalModal.hidden = true;
+        selectedGoalId = null;
+    }
+
+    // Change Select to Undo when already completed
+    function updatePopupButton() {
+        if (selectedGoalId === null) return;
+
+        const isComplete = completedGoals.has(selectedGoalId);
+        const isPending = pendingGoals.has(selectedGoalId);
+
+        goalModalSelect.textContent = isComplete ? "Undo" : "Select";
+        goalModalSelect.disabled = isPending;
+    }
+
+    // Create the 25 clickable squares
     function createGoalButtons() {
         for (let goalId = 0; goalId < 25; goalId++) {
             const button = document.createElement("button");
+
             button.type = "button";
             button.className = "goal-hitbox";
             button.dataset.goalId = String(goalId);
@@ -142,10 +190,11 @@
                 "aria-label",
                 isFree
                     ? "Free space"
-                    : `${getGoalLabel(goalId)}. Click to mark complete.`
+                    : `${getGoalLabel(goalId)}. Tap to view goal.`
             );
 
             const tooltip = document.createElement("span");
+
             tooltip.className = "goal-tooltip";
             tooltip.textContent = getGoalLabel(goalId);
 
@@ -156,7 +205,7 @@
                 button.disabled = true;
             } else {
                 button.addEventListener("click", () => {
-                    toggleGoal(goalId);
+                    openGoal(goalId);
                 });
             }
 
@@ -165,6 +214,7 @@
         }
     }
 
+    // Calculate bingo lines and blackout
     function getMetrics() {
         const effectiveCompleted = new Set([
             ...completedGoals,
@@ -173,18 +223,21 @@
 
         const lines = [];
 
+        // Horizontal rows
         for (let row = 0; row < 5; row++) {
             lines.push(
                 Array.from({ length: 5 }, (_, col) => row * 5 + col)
             );
         }
 
+        // Vertical columns
         for (let col = 0; col < 5; col++) {
             lines.push(
                 Array.from({ length: 5 }, (_, row) => row * 5 + col)
             );
         }
 
+        // Diagonals
         lines.push([0, 6, 12, 18, 24]);
         lines.push([4, 8, 12, 16, 20]);
 
@@ -198,12 +251,15 @@
         ).every(goalId => effectiveCompleted.has(goalId));
 
         return {
-            completedGoals: completedGoals.size,
+            completedGoals: [...completedGoals].filter(
+                id => !freeCells.has(id)
+            ).length,
             bingoLines: completedLines,
             blackout
         };
     }
 
+    // Update the card display
     function render() {
         for (let goalId = 0; goalId < 25; goalId++) {
             const button = goalButtons[goalId];
@@ -215,24 +271,34 @@
             button.classList.toggle("is-complete", isComplete);
             button.classList.toggle("is-free", isFree);
 
-            button.disabled = isFree || isPending;
+            button.disabled = isFree;
 
             button.setAttribute(
                 "aria-pressed",
                 String(isComplete || isFree)
             );
+
+            if (isPending) {
+                button.setAttribute("aria-busy", "true");
+            } else {
+                button.removeAttribute("aria-busy");
+            }
         }
 
         const metrics = getMetrics();
 
-        completedCount.textContent = `${metrics.completedGoals}/${
-            25 - freeCells.size
-        }`;
+        completedCount.textContent =
+            `${metrics.completedGoals}/${25 - freeCells.size}`;
 
         bingoCount.textContent = String(metrics.bingoLines);
-        blackoutStatus.textContent = metrics.blackout ? "Yes!" : "No";
+
+        blackoutStatus.textContent =
+            metrics.blackout ? "Yes!" : "No";
+
+        updatePopupButton();
     }
 
+    // Save progress to Cloudflare
     async function saveGoal(goalId, completed) {
         if (!apiBase || apiBase.includes("YOUR-WORKER-URL")) {
             throw new Error("Your Cloudflare Worker URL is missing.");
@@ -252,14 +318,19 @@
         return await readResponse(response);
     }
 
+    // Select or undo the currently open goal
     async function toggleGoal(goalId) {
-        if (pendingGoals.has(goalId) || freeCells.has(goalId)) {
+        if (
+            pendingGoals.has(goalId) ||
+            freeCells.has(goalId)
+        ) {
             return;
         }
 
         const wasComplete = completedGoals.has(goalId);
         const nextState = !wasComplete;
 
+        // Update immediately
         if (nextState) {
             completedGoals.add(goalId);
         } else {
@@ -267,6 +338,7 @@
         }
 
         pendingGoals.add(goalId);
+
         render();
 
         setStatus("Saving progress...");
@@ -279,7 +351,11 @@
                     ? "Goal completed and saved!"
                     : "Goal unchecked and saved!"
             );
+
+            closeGoal();
+
         } catch (error) {
+            // Restore previous state if saving fails
             if (nextState) {
                 completedGoals.delete(goalId);
             } else {
@@ -287,12 +363,38 @@
             }
 
             setStatus(error.message);
+
         } finally {
             pendingGoals.delete(goalId);
             render();
         }
     }
 
+    // Select button
+    goalModalSelect.addEventListener("click", () => {
+        if (selectedGoalId !== null) {
+            toggleGoal(selectedGoalId);
+        }
+    });
+
+    // Close button
+    goalModalClose.addEventListener("click", closeGoal);
+
+    // Click outside popup to close
+    goalModal.addEventListener("click", event => {
+        if (event.target === goalModal) {
+            closeGoal();
+        }
+    });
+
+    // Escape key closes popup
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !goalModal.hidden) {
+            closeGoal();
+        }
+    });
+
+    // Load saved progress
     async function loadProgress() {
         if (!apiBase || apiBase.includes("YOUR-WORKER-URL")) {
             setStatus("Add your Worker URL in js/cards.js to enable saving.");
@@ -325,11 +427,13 @@
 
             render();
             setStatus("Progress loaded and synced.");
+
         } catch (error) {
             setStatus(error.message);
         }
     }
 
+    // Initial setup
     createGoalButtons();
     render();
 
@@ -339,10 +443,11 @@
 
     loadProgress();
 
-    // Check for updates made on other devices.
+    // Sync changes from other devices
     setInterval(() => {
         if (pendingGoals.size === 0) {
             loadProgress();
         }
     }, config.refreshIntervalMs || 15000);
+
 })();
